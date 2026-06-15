@@ -1,0 +1,242 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_USERNAME 50
+#define MAX_PASSWORD 50
+#define MAX_EMAIL 100
+
+typedef struct {
+    int id;
+    char username[MAX_USERNAME];
+    char password[MAX_PASSWORD];
+    char email[MAX_EMAIL];
+} Utilizador;
+
+void registarUtilizador();
+void listarUtilizadores();
+void procurarUtilizador();
+void iniciarSessao();
+void removerUtilizador();
+int obterProximoId();
+
+int main() {
+    int opcao;
+
+    do {
+        printf("\n===== Sistema de Gestao de Utilizadores =====\n");
+        printf("1. Registar utilizador\n");
+        printf("2. Iniciar sessao\n");
+        printf("3. Listar utilizadores\n");
+        printf("4. Procurar utilizador\n");
+        printf("5. Remover utilizador\n");
+        printf("6. Sair\n");
+        printf("Escolha uma opcao: ");
+        scanf("%d", &opcao);
+        getchar();
+
+        switch (opcao) {
+            case 1:
+                registarUtilizador();
+                break;
+            case 2:
+                iniciarSessao();
+                break;
+            case 3:
+                listarUtilizadores();
+                break;
+            case 4:
+                procurarUtilizador();
+                break;
+            case 5:
+                removerUtilizador();
+                break;
+            case 6:
+                printf("A sair do programa...\n");
+                break;
+            default:
+                printf("Opcao invalida.\n");
+        }
+
+    } while (opcao != 6);
+
+    return 0;
+}
+
+int obterProximoId() {
+    FILE *ficheiro = fopen("users.txt", "r");
+    Utilizador u;
+    int ultimoId = 0;
+
+    if (ficheiro == NULL) {
+        return 1;
+    }
+
+    while (fscanf(ficheiro, "%d;%49[^;];%49[^;];%99[^\n]\n",
+                  &u.id, u.username, u.password, u.email) == 4) {
+        ultimoId = u.id;
+    }
+
+    fclose(ficheiro);
+    return ultimoId + 1;
+}
+
+void registarUtilizador() {
+    FILE *ficheiro = fopen("users.txt", "a");
+    Utilizador u;
+
+    if (ficheiro == NULL) {
+        printf("Erro ao abrir o ficheiro.\n");
+        return;
+    }
+
+    u.id = obterProximoId();
+
+    printf("Username: ");
+    fgets(u.username, MAX_USERNAME, stdin);
+    u.username[strcspn(u.username, "\n")] = '\0';
+
+    printf("Password: ");
+    fgets(u.password, MAX_PASSWORD, stdin);
+    u.password[strcspn(u.password, "\n")] = '\0';
+
+    printf("Email: ");
+    fgets(u.email, MAX_EMAIL, stdin);
+    u.email[strcspn(u.email, "\n")] = '\0';
+
+    fprintf(ficheiro, "%d;%s;%s;%s\n", u.id, u.username, u.password, u.email);
+    fclose(ficheiro);
+
+    printf("Utilizador registado com sucesso.\n");
+}
+
+void listarUtilizadores() {
+    FILE *ficheiro = fopen("users.txt", "r");
+    Utilizador u;
+
+    if (ficheiro == NULL) {
+        printf("Ainda nao existem utilizadores registados.\n");
+        return;
+    }
+
+    printf("\n===== Lista de Utilizadores =====\n");
+
+    while (fscanf(ficheiro, "%d;%49[^;];%49[^;];%99[^\n]\n",
+                  &u.id, u.username, u.password, u.email) == 4) {
+        printf("ID: %d\n", u.id);
+        printf("Username: %s\n", u.username);
+        printf("Email: %s\n", u.email);
+        printf("-----------------------------\n");
+    }
+
+    fclose(ficheiro);
+}
+
+void procurarUtilizador() {
+    FILE *ficheiro = fopen("users.txt", "r");
+    Utilizador u;
+    char pesquisa[MAX_USERNAME];
+    int encontrado = 0;
+
+    if (ficheiro == NULL) {
+        printf("Ainda nao existem utilizadores registados.\n");
+        return;
+    }
+
+    printf("Introduza o username a procurar: ");
+    fgets(pesquisa, MAX_USERNAME, stdin);
+    pesquisa[strcspn(pesquisa, "\n")] = '\0';
+
+    while (fscanf(ficheiro, "%d;%49[^;];%49[^;];%99[^\n]\n",
+                  &u.id, u.username, u.password, u.email) == 4) {
+        if (strcmp(u.username, pesquisa) == 0) {
+            printf("\nUtilizador encontrado:\n");
+            printf("ID: %d\n", u.id);
+            printf("Username: %s\n", u.username);
+            printf("Email: %s\n", u.email);
+            encontrado = 1;
+            break;
+        }
+    }
+
+    if (!encontrado) {
+        printf("Utilizador nao encontrado.\n");
+    }
+
+    fclose(ficheiro);
+}
+
+void iniciarSessao() {
+    FILE *ficheiro = fopen("users.txt", "r");
+    Utilizador u;
+    char username[MAX_USERNAME];
+    char password[MAX_PASSWORD];
+    int autenticado = 0;
+
+    if (ficheiro == NULL) {
+        printf("Ainda nao existem utilizadores registados.\n");
+        return;
+    }
+
+    printf("Username: ");
+    fgets(username, MAX_USERNAME, stdin);
+    username[strcspn(username, "\n")] = '\0';
+
+    printf("Password: ");
+    fgets(password, MAX_PASSWORD, stdin);
+    password[strcspn(password, "\n")] = '\0';
+
+    while (fscanf(ficheiro, "%d;%49[^;];%49[^;];%99[^\n]\n",
+                  &u.id, u.username, u.password, u.email) == 4) {
+        if (strcmp(u.username, username) == 0 && strcmp(u.password, password) == 0) {
+            autenticado = 1;
+            break;
+        }
+    }
+
+    if (autenticado) {
+        printf("Login efetuado com sucesso. Bem-vindo, %s!\n", username);
+    } else {
+        printf("Credenciais invalidas.\n");
+    }
+
+    fclose(ficheiro);
+}
+
+void removerUtilizador() {
+    FILE *ficheiro = fopen("users.txt", "r");
+    FILE *temporario = fopen("temp.txt", "w");
+    Utilizador u;
+    char username[MAX_USERNAME];
+    int removido = 0;
+
+    if (ficheiro == NULL || temporario == NULL) {
+        printf("Erro ao abrir ficheiros.\n");
+        return;
+    }
+
+    printf("Introduza o username a remover: ");
+    fgets(username, MAX_USERNAME, stdin);
+    username[strcspn(username, "\n")] = '\0';
+
+    while (fscanf(ficheiro, "%d;%49[^;];%49[^;];%99[^\n]\n",
+                  &u.id, u.username, u.password, u.email) == 4) {
+        if (strcmp(u.username, username) != 0) {
+            fprintf(temporario, "%d;%s;%s;%s\n", u.id, u.username, u.password, u.email);
+        } else {
+            removido = 1;
+        }
+    }
+
+    fclose(ficheiro);
+    fclose(temporario);
+
+    remove("users.txt");
+    rename("temp.txt", "users.txt");
+
+    if (removido) {
+        printf("Utilizador removido com sucesso.\n");
+    } else {
+        printf("Utilizador nao encontrado.\n");
+    }
+}
